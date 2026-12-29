@@ -8,6 +8,8 @@ Usage:
   ./update_monitor.py list           # list unactioned items
   ./update_monitor.py done <guid>    # mark one item actioned
   ./update_monitor.py done-all       # mark ALL unactioned items actioned
+  ./update_monitor.py done-all apt   # mark only unactioned items in one category
+                                     # (apt, system, github or docker)
   ./update_monitor.py test-notify    # send a test Pushover message
   ./reset_stale_notifications        # re-arm notifications for old unactioned items
 
@@ -330,10 +332,16 @@ def cmd_done(db, guid):
     print(f"{cur.rowcount} item(s) marked actioned")
 
 
-def cmd_done_all(db):
-    cur = db.execute("UPDATE updates SET actioned = 1 WHERE actioned = 0")
+def cmd_done_all(db, source=None):
+    if source is None:
+        cur = db.execute("UPDATE updates SET actioned = 1 WHERE actioned = 0")
+    else:
+        cur = db.execute(
+            "UPDATE updates SET actioned = 1 WHERE actioned = 0 AND source = ?",
+            (source,))
     db.commit()
-    print(f"{cur.rowcount} item(s) marked actioned")
+    scope = f" in category '{source}'" if source else ""
+    print(f"{cur.rowcount} item(s) marked actioned{scope}")
 
 def main():
     cfg = load_config()
@@ -347,7 +355,11 @@ def main():
     elif cmd == "done" and len(sys.argv) > 2:
         cmd_done(db, sys.argv[2])
     elif cmd == "done-all":
-        cmd_done_all(db)
+        category = sys.argv[2] if len(sys.argv) > 2 else None
+        if category is not None and category not in SOURCES:
+            sys.exit(f"Unknown category '{category}' "
+                     f"(choose from: {', '.join(SOURCES)})")
+        cmd_done_all(db, category)
     elif cmd == "test-notify":
         ok = pushover(cfg, "apt",  "update-monitor", "Test notification ✓")
         print("sent" if ok else "failed")

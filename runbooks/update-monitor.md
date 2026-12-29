@@ -49,7 +49,8 @@ sudo crontab -e
 ## After check
 
 ### General
-- will need to run ```./update_monitor.py done <guid>``` or ```./update_monitor.py done-all``` once updates are completed to update the database
+- will need to run `./update_monitor.py done [guid]` or `./update_monitor.py done-all` once updates are completed to update the database. Once a category of updates are done `./update_monitor.py done-all [category]`
+
 ### Ubuntu
 -
 ```bash
